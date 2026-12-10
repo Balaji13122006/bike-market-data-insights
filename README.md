@@ -1,12 +1,12 @@
-# 🏍️ Bike Sales India – End-to-End Data Analytics Project
+#  Bike Sales India – End-to-End Data Analytics Project
 
-## 📌 Project Overview
+##  Project Overview
 
 This project focuses on analyzing Indian bike market data using Python and advanced data analytics techniques. It transforms raw data into meaningful insights through data preprocessing, exploratory data analysis, statistical analysis, visualization, and professional business reporting.
 
 The project aims to understand bike pricing, brand performance, geographical distribution, mileage, resale value, depreciation, and market segmentation.
 
-## 🎯 Project Objectives
+##  Project Objectives
 
 - Perform comprehensive data cleaning and preprocessing.
 - Apply data standardization and transformation techniques.
@@ -16,7 +16,7 @@ The project aims to understand bike pricing, brand performance, geographical dis
 - Develop meaningful business insights and recommendations.
 - Generate professional PDF and Word analytical reports.
 
-## 🛠️ Technologies Used
+##  Technologies Used
 
 - **Python** – Programming language
 - **Pandas** – Data manipulation and analysis
@@ -29,7 +29,7 @@ The project aims to understand bike pricing, brand performance, geographical dis
 - **VS Code** – Development environment
 - **OpenCode AI** – AI-assisted development
 
-## 📊 Dataset Overview
+##  Dataset Overview
 
 | Attribute | Details |
 |---|---|
@@ -41,7 +41,7 @@ The project aims to understand bike pricing, brand performance, geographical dis
 | Duplicate Records | 0 |
 | Dataset Format | CSV |
 
-## 🔄 Data Analytics Workflow
+##  Data Analytics Workflow
 
 ### 1. Data Loading and Understanding
 
@@ -92,7 +92,7 @@ The project aims to understand bike pricing, brand performance, geographical dis
 - Price-based market segmentation
 - Key Performance Indicator analysis
 
-## 📈 Data Visualizations
+##  Data Visualizations
 
 The project includes 11 analytical figures covering:
 
@@ -108,7 +108,7 @@ The project includes 11 analytical figures covering:
 - Brand-wise Resale Value Retention
 - Price, Resale Value, Age and Depreciation Analysis
 
-## 📋 Key Performance Indicators
+##  Key Performance Indicators
 
 | KPI | Result |
 |---|---:|
@@ -125,7 +125,7 @@ The project includes 11 analytical figures covering:
 | Most Frequently Represented Fuel Type | Hybrid |
 | State with Most Records | Punjab |
 
-## 🔍 Key Business Insights
+##  Key Business Insights
 
 - Bajaj recorded the highest average bike price of ₹2,30,663.03.
 - Honda recorded the lowest average bike price of ₹2,21,076.76.
@@ -136,7 +136,7 @@ The project includes 11 analytical figures covering:
 - Engine capacity and mileage showed negligible linear correlation.
 - Bike age and depreciation showed negligible linear correlation within this dataset.
 
-## 📊 Market Segmentation
+##  Market Segmentation
 
 | Segment | Records | Percentage |
 |---|---:|---:|
@@ -147,7 +147,7 @@ The project includes 11 analytical figures covering:
 
 The mid-range segment represents the largest proportion of records in the dataset.
 
-## 💡 Business Recommendations
+##  Business Recommendations
 
 - Evaluate brand-wise resale value retention to support pricing decisions.
 - Use price-based segmentation to develop targeted marketing strategies.
@@ -156,7 +156,7 @@ The mid-range segment represents the largest proportion of records in the datase
 - Collect actual customer and transaction data to improve business decision-making.
 - Validate fuel efficiency measurement units before comparing different fuel types.
 
-## 📁 Project Structure
+##  Project Structure
 
 ```text
 Bike-Sales-India-Data-Analytics/
@@ -180,7 +180,7 @@ Bike-Sales-India-Data-Analytics/
 └── README.md
 ```
 
-## 🚀 Installation and Execution
+##  Installation and Execution
 
 ### Step 1: Install Required Libraries
 
@@ -202,7 +202,7 @@ python advanced_analysis.py
 
 The scripts generate the cleaned dataset, analytical visualizations, KPI summaries, business insights, and professional reports.
 
-## 📄 Project Deliverables
+##  Project Deliverables
 
 - Cleaned and transformed dataset
 - Reproducible Python analysis scripts
@@ -212,7 +212,7 @@ The scripts generate the cleaned dataset, analytical visualizations, KPI summari
 - 20-page professional PDF report
 - Editable Word report
 
-## ⚠️ Dataset Limitations
+##  Dataset Limitations
 
 - Dataset records should not be interpreted as actual sales transactions.
 - Manufacturing year does not represent sales year.
@@ -221,7 +221,7 @@ The scripts generate the cleaned dataset, analytical visualizations, KPI summari
 - Uniform data patterns suggest that the dataset may be synthetic.
 - Business recommendations require validation using real-world market data.
 
-## 🔮 Future Enhancements
+##  Future Enhancements
 
 - Interactive Business Intelligence Dashboard using Streamlit or Power BI
 - Machine Learning-based bike price prediction
@@ -230,7 +230,7 @@ The scripts generate the cleaned dataset, analytical visualizations, KPI summari
 - Sales forecasting using historical transaction data
 - Automated analytical reporting
 
-## 🎓 Skills Demonstrated
+##  Skills Demonstrated
 
 - Data Cleaning and Preprocessing
 - Data Wrangling
@@ -243,13 +243,13 @@ The scripts generate the cleaned dataset, analytical visualizations, KPI summari
 - Python Programming
 - Data Storytelling
 
-## 📝 Conclusion
+##  Conclusion
 
 This project demonstrates a complete data analytics workflow, from raw data processing to advanced statistical analysis and professional business reporting. It highlights how Python and data analytics techniques can transform structured datasets into actionable insights while maintaining transparency about data limitations.
 
-## 👨‍💻 Author
+##  Author
 
-**Balajimanikandhaan BM**
+**Balajimanikandhaan**
 
 B.Tech – Artificial Intelligence and Data Science
 
