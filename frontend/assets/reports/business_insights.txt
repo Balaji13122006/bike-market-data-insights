@@ -1,0 +1,36 @@
+BIKE SALES INDIA - BUSINESS INSIGHTS
+======================================================================
+Prepared: 09 December 2026
+Source: cleaned_bike_sales_india.csv (10,000 records)
+
+FACTUAL FINDINGS (calculated directly from the dataset)
+----------------------------------------------------------------------
+1. The cleaned dataset contains 10,000 bike records and 23 cleaned columns (plus a temporary segment field), with no missing values, no duplicate records and no IQR-flagged outliers.
+2. The average bike price is Rs. 224,328.72 and the median is Rs. 223,878.00; skewness is 0.011, indicating a near-symmetric price distribution.
+3. The average resale price is Rs. 133,828.97 and overall resale retention is 59.66%; the average depreciation is 40.37%.
+4. Recorded mileage averages 67.19 km/l: Electric 80.11, Hybrid 79.50 and Petrol 42.24. Electric and hybrid units require verification.
+5. The average bike age is 6.49 years using 2026 as the reference year; ages range from 2 to 11 years.
+6. Bajaj has the highest average price (Rs. 230,663.03); Honda has the lowest (Rs. 221,076.76). The spread is only Rs. 9,586.27.
+7. Resale retention ranges narrowly from 59.25% to 60.21%; Kawasaki is highest and Bajaj is lowest.
+8. Brand-wise depreciation ranges from 39.86% (Kawasaki) to 40.99% (Bajaj).
+9. Punjab has the most records (1,051), but all states are close: the top five are Punjab (1,051), Maharashtra (1,030), Rajasthan (1,017), Uttar Pradesh (1,003), Gujarat (1,002).
+10. Average price across states ranges from Rs. 219,936.94 (Madhya Pradesh) to Rs. 228,109.79 (Delhi), a spread of only Rs. 8,172.85.
+11. Using rounded tercile thresholds of Rs. 1,50,000 and Rs. 2,75,000, the segments contain 2,869 Budget, 3,638 Mid-range and 3,493 Premium records.
+12. Average mileage is almost identical across price segments: Budget 66.98, Mid-range 67.35 and Premium 67.20 km/l.
+13. Price and resale price are strongly positively correlated (r = 0.905); this is partly structural because depreciation is calculated from price and resale price.
+14. Engine capacity and mileage are effectively uncorrelated (r = -0.007); bike age and depreciation percentage are also effectively uncorrelated (r = -0.009) in this dataset.
+15. The most frequent brand is Kawasaki (1,291 records, 12.91%) and the most frequent fuel type is Hybrid (3,360 records, 33.60%).
+
+ASSUMPTIONS
+----------------------------------------------------------------------
+A1. Price bands for Budget, Mid-range and Premium are analyst-defined thresholds rounded from the dataset's 33rd and 67th percentiles. Different thresholds would change segment sizes.
+A2. Customer segments are inferred from price and recorded bike attributes only; the dataset contains no income, age, occupation or actual buyer information.
+A3. Record counts are treated as representation in the dataset, not as sales volume. No transaction or sales-date field exists.
+
+RECOMMENDATIONS (proposed actions requiring validation)
+----------------------------------------------------------------------
+R1. Manufacturers should validate and standardise efficiency units, especially for electric and hybrid bikes, before using mileage in marketing or total-cost-of-ownership claims.
+R2. Dealers should plan inventory around the three price bands because records are spread widely across Budget, Mid-range and Premium categories.
+R3. Marketing teams should avoid overemphasising brand-based price positioning because average brand prices differ by only about 4.3%, while segment-specific messaging may be more useful.
+R4. Resale businesses can use the observed retention corridor of about 59-60% as a starting benchmark, but must validate it with local transaction data.
+R5. All recommendations require validation with actual sales, cost and customer data before financial commitments are made.

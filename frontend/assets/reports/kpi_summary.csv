@@ -1,0 +1,13 @@
+﻿KPI,Value,Details
+Total bike records,"10,000",Rows in the cleaned dataset
+Average bike price,"Rs. 224,328.72",Mean of Price (INR)
+Average resale price,"Rs. 133,828.97",Mean of Resale Price (INR)
+Average mileage,67.19 km/l,Mean recorded mileage
+Average bike age,6.49 years,Reference year = 2026
+Average depreciation,40.37%,Mean depreciation percentage
+Highest average price brand,"Bajaj (Rs. 230,663.03)",Brand-level mean price
+Lowest average price brand,"Honda (Rs. 221,076.76)",Brand-level mean price
+State with most records,"Punjab (1,051)","Record count, not sales volume"
+Most frequent brand,"Kawasaki (1,291)","Record count, not sales volume"
+Most frequent fuel type,"Hybrid (3,360)","Record count, not sales volume"
+Overall resale retention,59.66%,Total resale value / total price

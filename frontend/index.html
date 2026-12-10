@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Bike Sales India – Business Intelligence Dashboard. Interactive analytics of 10,000 cleaned bike records with KPIs, charts, statistics and downloadable reports.">
+  <title>Bike Sales India – Business Intelligence Dashboard</title>
+  <link rel="icon" type="image/svg+xml" href="assets/images/logo.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="app-loader" class="app-loader" role="status" aria-live="polite">
+    <div class="loader-card">
+      <div class="loader-ring" aria-hidden="true"></div>
+      <h2>Loading Bike Sales India</h2>
+      <p>Parsing 10,000 cleaned records and preparing the dashboard…</p>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+  <aside id="sidebar" class="sidebar" aria-label="Main navigation">
+    <div class="sidebar-head">
+      <a class="brand" href="#dashboard" data-nav="dashboard" aria-label="Bike Sales India dashboard">
+        <img src="assets/images/logo.svg" alt="" class="brand-logo">
+        <span class="brand-text">
+          <strong>Bike Sales India</strong>
+          <small>Business Intelligence</small>
+        </span>
+      </a>
+      <button id="sidebar-collapse" class="icon-btn sidebar-collapse" type="button" title="Collapse sidebar" aria-label="Collapse sidebar">
+        <i data-lucide="panel-left-close"></i>
+      </button>
+    </div>
+
+    <nav class="nav" id="main-nav">
+      <p class="nav-label">Analytics</p>
+      <a class="nav-item active" href="#dashboard" data-page="dashboard" data-nav="dashboard"><i data-lucide="layout-dashboard"></i><span>Dashboard Overview</span></a>
+      <a class="nav-item" href="#overview" data-page="overview" data-nav="overview"><i data-lucide="database"></i><span>Dataset Overview</span></a>
+      <a class="nav-item" href="#preprocessing" data-page="preprocessing" data-nav="preprocessing"><i data-lucide="filter"></i><span>Data Preprocessing</span></a>
+      <a class="nav-item" href="#brand" data-page="brand" data-nav="brand"><i data-lucide="tags"></i><span>Brand Analysis</span></a>
+      <a class="nav-item" href="#geo" data-page="geo" data-nav="geo"><i data-lucide="map"></i><span>Geographical Analysis</span></a>
+      <a class="nav-item" href="#segment" data-page="segment" data-nav="segment"><i data-lucide="pie-chart"></i><span>Market Segmentation</span></a>
+      <a class="nav-item" href="#fuel" data-page="fuel" data-nav="fuel"><i data-lucide="fuel"></i><span>Fuel and Mileage</span></a>
+      <a class="nav-item" href="#resale" data-page="resale" data-nav="resale"><i data-lucide="trending-down"></i><span>Resale and Depreciation</span></a>
+      <a class="nav-item" href="#stats" data-page="stats" data-nav="stats"><i data-lucide="sigma"></i><span>Statistical Analysis</span></a>
+      <p class="nav-label">Explore</p>
+      <a class="nav-item" href="#explorer" data-page="explorer" data-nav="explorer"><i data-lucide="table-2"></i><span>Dataset Explorer</span></a>
+      <a class="nav-item" href="#insights" data-page="insights" data-nav="insights"><i data-lucide="lightbulb"></i><span>Business Insights</span></a>
+      <a class="nav-item" href="#reports" data-page="reports" data-nav="reports"><i data-lucide="file-down"></i><span>Reports and Downloads</span></a>
+      <a class="nav-item" href="#about" data-page="about" data-nav="about"><i data-lucide="info"></i><span>About Project</span></a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="data-badge">
+        <i data-lucide="shield-check"></i>
+        <div><strong>10,000 clean records</strong><span>0 missing • 0 duplicates</span></div>
+      </div>
+      <p class="sidebar-version">BI Dashboard v1.0 · 2026</p>
+    </div>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <div class="topbar-left">
+        <button id="menu-btn" class="icon-btn menu-btn" type="button" title="Toggle navigation" aria-label="Toggle navigation">
+          <i data-lucide="menu"></i>
+        </button>
+        <div class="page-heading">
+          <h1 id="page-title">Dashboard Overview</h1>
+          <p id="page-subtitle">Live KPIs and business intelligence from the cleaned dataset</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <span class="context-pill" title="Reference year used for bike age in the Python analysis">
+          <i data-lucide="calendar"></i><span>Reference year 2026</span>
+        </span>
+        <button id="theme-toggle" class="icon-btn theme-toggle" type="button" title="Toggle light / dark mode" aria-label="Toggle colour theme">
+          <i data-lucide="moon"></i>
+        </button>
+        <a class="btn btn-primary btn-sm topbar-report" href="assets/reports/bike_sales_analysis_report.pdf" target="_blank" rel="noopener">
+          <i data-lucide="file-text"></i><span>View report</span>
+        </a>
+      </div>
+    </header>
+
+    <section id="filter-panel" class="filter-panel" aria-label="Global filters">
+      <div class="filter-head">
+        <div>
+          <h2><i data-lucide="sliders-horizontal"></i> Interactive filters</h2>
+          <p>Apply filters to update every KPI, chart and table on the analytical pages.</p>
+        </div>
+        <span id="filter-summary" class="badge badge-soft">Showing 10,000 of 10,000 records</span>
+      </div>
+      <div class="filter-grid">
+        <label class="field">
+          <span>Brand</span>
+          <select id="filter-brand"><option value="">All brands</option></select>
+        </label>
+        <label class="field">
+          <span>Model</span>
+          <select id="filter-model"><option value="">All models</option></select>
+        </label>
+        <label class="field">
+          <span>State</span>
+          <select id="filter-state"><option value="">All states</option></select>
+        </label>
+        <label class="field">
+          <span>Fuel Type</span>
+          <select id="filter-fuel"><option value="">All fuel types</option></select>
+        </label>
+        <label class="field">
+          <span>Manufacturing Year</span>
+          <select id="filter-year"><option value="">All years</option></select>
+        </label>
+        <label class="field">
+          <span>Market Segment</span>
+          <select id="filter-segment">
+            <option value="">All segments</option>
+            <option value="Budget">Budget (≤ ₹1,50,000)</option>
+            <option value="Mid-range">Mid-range (₹1,50,001–₹2,75,000)</option>
+            <option value="Premium">Premium (&gt; ₹2,75,000)</option>
+          </select>
+        </label>
+        <label class="field field-price">
+          <span>Price Range (INR)</span>
+          <div class="price-inputs">
+            <input id="filter-min-price" type="number" min="0" step="1000" placeholder="Min" inputmode="numeric">
+            <em>to</em>
+            <input id="filter-max-price" type="number" min="0" step="1000" placeholder="Max" inputmode="numeric">
+          </div>
+        </label>
+      </div>
+      <div class="filter-actions">
+        <button id="apply-filters" class="btn btn-primary" type="button"><i data-lucide="check"></i> Apply Filters</button>
+        <button id="reset-filters" class="btn btn-ghost" type="button"><i data-lucide="rotate-ccw"></i> Reset Filters</button>
+        <span class="filter-hint"><i data-lucide="info"></i> Filters combine with AND logic. Empty results are handled gracefully.</span>
+      </div>
+    </section>
+
+    <main class="content" id="content">
+
+      <!-- ================= DASHBOARD ================= -->
+      <section class="page active" id="page-dashboard">
+        <div class="hero-card">
+          <div class="hero-copy">
+            <span class="eyebrow"><i data-lucide="sparkles"></i> Business Intelligence Dashboard</span>
+            <h2>Bike Sales India</h2>
+            <p>Transforming data into actionable business insights from 10,000 cleaned bike records across India.</p>
+            <div class="hero-tags">
+              <span><i data-lucide="database"></i> 10,000 records</span>
+              <span><i data-lucide="columns-3"></i> 23 analytical columns</span>
+              <span><i data-lucide="calendar"></i> Reference year 2026</span>
+            </div>
+          </div>
+          <div class="hero-panel">
+            <div class="hero-row"><span>Source file</span><strong>cleaned_bike_sales_india.csv</strong></div>
+            <div class="hero-row"><span>Coverage</span><strong>10 states · 8 brands · 40 models</strong></div>
+            <div class="hero-row"><span>Deliverables</span><strong>20-page PDF · Word · 11 figures</strong></div>
+            <a class="btn btn-light" href="#reports" data-nav="reports"><i data-lucide="file-down"></i> Open reports</a>
+          </div>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h2>Key performance indicators</h2>
+            <p>Calculated live from the cleaned dataset using the same definitions as the Python analysis.</p>
+          </div>
+          <span class="badge badge-soft" id="kpi-record-badge">10,000 records</span>
+        </div>
+        <div class="kpi-grid" id="kpi-grid"></div>
+
+        <div class="callout callout-info">
+          <i data-lucide="info"></i>
+          <div><strong>Interpretation guardrail:</strong> record counts represent dataset coverage, not sales volume. Manufacturing year is not a sales year.</div>
+        </div>
+
+        <div class="section-head">
+          <div>
+            <h2>Executive charts</h2>
+            <p>Filter-aware visual summaries of price, brand, fuel and market segments.</p>
+          </div>
+        </div>
+        <div class="charts-grid two-col">
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Manufacturing Year vs Average Price</h3><p>Average listed price by year of manufacture</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-year-price" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-year-price" aria-label="Line chart of average price by manufacturing year"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-year-price">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Average Price by Brand</h3><p>Brand-wise mean listed price</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-brand-price" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-brand-price" aria-label="Bar chart of average price by brand"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-brand-price">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Fuel Type Distribution</h3><p>Share of records by fuel type</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-fuel-pie" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-fuel-pie" aria-label="Pie chart of fuel type distribution"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-fuel-pie">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Market Segmentation</h3><p>Record count by price segment</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-segment-doughnut" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-segment-doughnut" aria-label="Doughnut chart of market segmentation"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-segment-doughnut">Loading chart interpretation…</p>
+          </article>
+        </div>
+
+        <div class="disclaimer-strip">
+          <i data-lucide="alert-triangle"></i>
+          <p><strong>Data note:</strong> The dataset may be synthetic. Electric and hybrid mileage units require verification. All findings are descriptive associations, not causal claims.</p>
+        </div>
+      </section>
+
+      <!-- ================= DATASET OVERVIEW ================= -->
+      <section class="page" id="page-overview">
+        <div class="section-head">
+          <div><h2>Dataset overview</h2><p>Structural profile of the original and cleaned Bike Sales India datasets.</p></div>
+        </div>
+        <div class="stat-grid" id="overview-stat-grid"></div>
+
+        <div class="panel-grid two">
+          <article class="card">
+            <div class="card-head"><h3>Missing value summary</h3><span class="badge badge-success" id="overview-missing-total">0 missing</span></div>
+            <div class="table-wrap compact"><table class="data-table"><thead><tr><th>Column</th><th class="num">Missing</th><th class="num">Missing %</th></tr></thead><tbody id="overview-missing-body"></tbody></table></div>
+            <p class="card-note">The cleaned dataset contains no missing values. Original missing values, if any, were handled with median (numeric) and mode (categorical) imputation.</p>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Duplicate and quality summary</h3><span class="badge badge-success">Clean</span></div>
+            <div class="quality-list" id="overview-quality-list"></div>
+            <p class="card-note">Duplicates were removed with <code>drop_duplicates()</code>. IQR outliers were reported but retained because they represent valid bike values.</p>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-head"><h3>Column dictionary</h3><span class="badge badge-soft" id="overview-column-count">23 columns</span></div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>#</th><th>Column</th><th>Data type</th><th>Role</th><th>Description</th></tr></thead><tbody id="overview-columns-body"></tbody></table></div>
+        </article>
+
+        <div class="panel-grid two">
+          <article class="card">
+            <div class="card-head"><h3>Data standardization summary</h3></div>
+            <ul class="check-list">
+              <li>Column names converted from display labels to <code>snake_case</code>.</li>
+              <li>Text columns stripped of leading/trailing spaces and collapsed double spaces.</li>
+              <li>Brand values title-cased and corrected (KTM, TVS, BMW, Royal Enfield).</li>
+              <li>Fuel type and state values title-cased for consistency.</li>
+              <li>Numerical fields coerced with <code>pd.to_numeric</code>; integer fields cast to <code>int64</code>.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Data transformation summary</h3></div>
+            <ul class="check-list">
+              <li>Five numerical fields standardised with <code>StandardScaler</code> into new <code>*_scaled</code> columns.</li>
+              <li><code>bike_age</code> created as reference year 2026 minus manufacturing year.</li>
+              <li><code>depreciation</code> created as price minus resale price.</li>
+              <li><code>depreciation_percentage</code> created and rounded to 2 decimals.</li>
+              <li>Market segment derived at runtime using rounded tercile thresholds ₹1,50,000 and ₹2,75,000.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="callout callout-warning">
+          <i data-lucide="alert-triangle"></i>
+          <div><strong>Limitation:</strong> no transaction or sales-date field exists. Record counts are dataset representation, not actual sales volume.</div>
+        </div>
+      </section>
+
+      <!-- ================= PREPROCESSING ================= -->
+      <section class="page" id="page-preprocessing">
+        <div class="section-head">
+          <div><h2>Data preprocessing workflow</h2><p>The completed end-to-end analytics pipeline, reconstructed from the Python analysis scripts.</p></div>
+        </div>
+
+        <div class="timeline" id="workflow-timeline">
+          <div class="timeline-step"><span class="timeline-dot">1</span><div class="timeline-card"><h3>Data loading</h3><p>Loaded <code>bike_sales_india.csv</code> with UTF-8 BOM handling and kept an untouched raw copy for before/after comparison.</p></div></div>
+          <div class="timeline-step"><span class="timeline-dot">2</span><div class="timeline-card"><h3>Data cleaning</h3><p>Trimmed text, corrected data types, imputed missing values, removed duplicates and validated impossible values and dates.</p></div></div>
+          <div class="timeline-step"><span class="timeline-dot">3</span><div class="timeline-card"><h3>Outlier review</h3><p>Applied the IQR method to numerical fields. Outliers were reported but retained because they represent valid bike values.</p></div></div>
+          <div class="timeline-step"><span class="timeline-dot">4</span><div class="timeline-card"><h3>Standardization</h3><p>Renamed columns to snake_case, title-cased categorical values and corrected brand spellings.</p></div></div>
+          <div class="timeline-step"><span class="timeline-dot">5</span><div class="timeline-card"><h3>Feature engineering</h3><p>Created bike age, depreciation, depreciation percentage and five StandardScaler columns without overwriting originals.</p></div></div>
+          <div class="timeline-step"><span class="timeline-dot">6</span><div class="timeline-card"><h3>Exploratory analysis</h3><p>Profiled distributions, grouped summaries, yearly trends, brand and state performance, and segment structure.</p></div></div>
+          <div class="timeline-step"><span class="timeline-dot">7</span><div class="timeline-card"><h3>Statistics and KPIs</h3><p>Calculated central tendency, dispersion, quartiles, skewness, correlations and business KPIs.</p></div></div>
+          <div class="timeline-step"><span class="timeline-dot">8</span><div class="timeline-card"><h3>Visualization and reporting</h3><p>Produced 11 analytical figures, a KPI summary, business insights and 20-page PDF/Word reports.</p></div></div>
+        </div>
+
+        <div class="section-head"><div><h2>Before and after cleaning</h2><p>Verified from the existing Python pipeline.</p></div></div>
+        <div class="stat-grid" id="prep-cleaning-grid"></div>
+
+        <div class="panel-grid two">
+          <article class="card">
+            <div class="card-head"><h3>Standardization log</h3></div>
+            <div class="table-wrap compact"><table class="data-table"><thead><tr><th>Action</th><th>Result</th></tr></thead><tbody id="prep-standard-body"></tbody></table></div>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Transformation log</h3></div>
+            <div class="table-wrap compact"><table class="data-table"><thead><tr><th>New field</th><th>Definition</th></tr></thead><tbody id="prep-transform-body"></tbody></table></div>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-head"><h3>Newly created analytical columns</h3><span class="badge badge-soft">9 new fields</span></div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>Column</th><th>Type</th><th>Definition</th></tr></thead><tbody id="prep-newcols-body"></tbody></table></div>
+        </article>
+
+        <div class="callout callout-info">
+          <i data-lucide="info"></i>
+          <div><strong>Transparency:</strong> original columns were retained. Scaled values are additional fields, not replacements. Segment labels are analyst-defined thresholds derived from the 33rd and 67th percentiles.</div>
+        </div>
+      </section>
+
+      <!-- ================= BRAND ================= -->
+      <section class="page" id="page-brand">
+        <div class="section-head">
+          <div><h2>Brand analysis</h2><p>Average price, resale value, retention, depreciation and mileage by brand.</p></div>
+          <span class="badge badge-soft" id="brand-count-badge">8 brands</span>
+        </div>
+
+        <div class="charts-grid">
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Brand-wise Price and Resale Price</h3><p>Grouped comparison of average listed and resale values</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-brand-price-resale" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-brand-price-resale" aria-label="Grouped bar chart of brand price and resale price"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-brand-price-resale">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Resale Value Retention by Brand</h3><p>Total resale value divided by total price</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-brand-retention" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-brand-retention" aria-label="Bar chart of resale retention by brand"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-brand-retention">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card full">
+            <div class="chart-head">
+              <div><h3>Price Distribution by Brand</h3><p>Custom box plot: quartiles, whiskers and median price</p></div>
+              <button class="icon-btn" type="button" data-svg-download="chart-brand-box" title="Download chart (SVG)"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body boxplot-body" id="chart-brand-box"><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-brand-box">Loading chart interpretation…</p>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-head"><h3>Brand performance table</h3><span class="badge badge-soft">Record counts ≠ sales volume</span></div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>Brand</th><th class="num">Records</th><th class="num">Avg Price</th><th class="num">Avg Resale</th><th class="num">Retention</th><th class="num">Avg Depreciation</th><th class="num">Avg Mileage</th><th class="num">Avg Age</th></tr></thead><tbody id="brand-table-body"></tbody></table></div>
+        </article>
+      </section>
+
+      <!-- ================= GEO ================= -->
+      <section class="page" id="page-geo">
+        <div class="section-head">
+          <div><h2>Geographical analysis</h2><p>Record distribution and average price across Indian states.</p></div>
+          <span class="badge badge-soft" id="geo-count-badge">10 states</span>
+        </div>
+
+        <div class="charts-grid">
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>State-wise Record Distribution</h3><p>Number of records by state</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-state-records" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body tall"><canvas id="chart-state-records" aria-label="Horizontal bar chart of records by state"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-state-records">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Average Bike Price by State</h3><p>State-level mean listed price</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-state-price" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body tall"><canvas id="chart-state-price" aria-label="Bar chart of average price by state"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-state-price">Loading chart interpretation…</p>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-head"><h3>State performance table</h3><span class="badge badge-soft">Coverage, not sales</span></div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>State</th><th class="num">Records</th><th class="num">Share</th><th class="num">Avg Price</th><th class="num">Avg Resale</th><th class="num">Retention</th><th class="num">Avg Depreciation</th></tr></thead><tbody id="geo-table-body"></tbody></table></div>
+        </article>
+
+        <div class="callout callout-info">
+          <i data-lucide="info"></i>
+          <div><strong>Interpretation:</strong> states have similar record counts and average prices. These figures describe dataset coverage and should not be read as regional sales or demand.</div>
+        </div>
+      </section>
+
+      <!-- ================= SEGMENT ================= -->
+      <section class="page" id="page-segment">
+        <div class="section-head">
+          <div><h2>Market segmentation</h2><p>Budget, Mid-range and Premium bands derived from rounded tercile thresholds.</p></div>
+          <span class="badge badge-soft">₹1,50,000 / ₹2,75,000 thresholds</span>
+        </div>
+
+        <div class="charts-grid">
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Record Count by Price Segment</h3><p>Volume of records in each price band</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-segment-count" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-segment-count" aria-label="Doughnut chart of record count by market segment"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-segment-count">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Average Price vs Resale by Segment</h3><p>Grouped comparison across price bands</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-segment-price-resale" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-segment-price-resale" aria-label="Grouped bar chart of average price and resale by segment"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-segment-price-resale">Loading chart interpretation…</p>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-head"><h3>Segment profile</h3><span class="badge badge-soft">Analyst-defined bands</span></div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>Segment</th><th class="num">Records</th><th class="num">Share</th><th class="num">Avg Price</th><th class="num">Avg Resale</th><th class="num">Avg Mileage</th><th class="num">Avg Depreciation</th><th class="num">Avg Age</th></tr></thead><tbody id="segment-table-body"></tbody></table></div>
+        </article>
+
+        <div class="callout callout-warning">
+          <i data-lucide="alert-triangle"></i>
+          <div><strong>Assumption:</strong> segments are defined only by price thresholds. The dataset has no income, occupation or actual buyer information, so these are price bands rather than verified customer segments.</div>
+        </div>
+      </section>
+
+      <!-- ================= FUEL ================= -->
+      <section class="page" id="page-fuel">
+        <div class="section-head">
+          <div><h2>Fuel and mileage analysis</h2><p>Fuel-type composition and recorded mileage patterns.</p></div>
+          <span class="badge badge-soft" id="fuel-count-badge">3 fuel types</span>
+        </div>
+
+        <div class="charts-grid">
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Fuel Type Distribution</h3><p>Share of records by fuel type</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-fuel-share" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-fuel-share" aria-label="Pie chart of fuel type share"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-fuel-share">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Average Mileage by Fuel Type</h3><p>Mean recorded mileage in km/l</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-fuel-mileage" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-fuel-mileage" aria-label="Bar chart of average mileage by fuel type"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-fuel-mileage">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card full">
+            <div class="chart-head">
+              <div><h3>Engine Capacity vs Mileage</h3><p>Scatter plot coloured by fuel type</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-engine-mileage" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-engine-mileage" aria-label="Scatter plot of engine capacity versus mileage"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-engine-mileage">Loading chart interpretation…</p>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-head"><h3>Fuel performance table</h3><span class="badge badge-soft">Units require verification</span></div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>Fuel Type</th><th class="num">Records</th><th class="num">Share</th><th class="num">Avg Mileage</th><th class="num">Avg Price</th><th class="num">Avg Resale</th><th class="num">Avg Depreciation</th></tr></thead><tbody id="fuel-table-body"></tbody></table></div>
+        </article>
+
+        <div class="callout callout-warning">
+          <i data-lucide="alert-triangle"></i>
+          <div><strong>Unit caution:</strong> recorded mileage is much higher for electric and hybrid records. These units differ from conventional petrol km/l and require verification before use in marketing or cost-of-ownership claims.</div>
+        </div>
+      </section>
+
+      <!-- ================= RESALE ================= -->
+      <section class="page" id="page-resale">
+        <div class="section-head">
+          <div><h2>Resale and depreciation analysis</h2><p>Resale value relationships, retention and age-related depreciation patterns.</p></div>
+        </div>
+
+        <div class="stat-grid" id="resale-stat-grid"></div>
+
+        <div class="charts-grid">
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Bike Age vs Depreciation %</h3><p>Scatter plot with sampled actual records</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-age-dep" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-age-dep" aria-label="Scatter plot of bike age versus depreciation percentage"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-age-dep">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Price vs Resale Price</h3><p>Scatter plot with fitted linear trend</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-price-resale" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-price-resale" aria-label="Scatter plot of price versus resale price"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-price-resale">Loading chart interpretation…</p>
+          </article>
+        </div>
+
+        <article class="card">
+          <div class="card-head"><h3>Brand resale profile</h3><span class="badge badge-soft">Total resale ÷ total price</span></div>
+          <div class="table-wrap"><table class="data-table"><thead><tr><th>Brand</th><th class="num">Records</th><th class="num">Avg Price</th><th class="num">Avg Resale</th><th class="num">Retention</th><th class="num">Avg Depreciation</th></tr></thead><tbody id="resale-brand-table-body"></tbody></table></div>
+        </article>
+
+        <div class="callout callout-info">
+          <i data-lucide="info"></i>
+          <div><strong>Structural correlation:</strong> price and resale price are strongly correlated because depreciation is calculated from those two fields. Treat the relationship as partly structural, not purely behavioural.</div>
+        </div>
+      </section>
+
+      <!-- ================= STATS ================= -->
+      <section class="page" id="page-stats">
+        <div class="section-head">
+          <div><h2>Statistical analysis</h2><p>Central tendency, dispersion, quartiles, skewness and Pearson correlations for key numerical fields.</p></div>
+        </div>
+
+        <article class="card">
+          <div class="card-head"><h3>Descriptive statistics</h3><span class="badge badge-soft" id="stats-row-badge">8 variables</span></div>
+          <div class="table-wrap"><table class="data-table stats-table"><thead><tr><th>Variable</th><th class="num">Mean</th><th class="num">Median</th><th class="num">Mode</th><th class="num">Min</th><th class="num">Max</th><th class="num">Std Dev</th><th class="num">Variance</th><th class="num">Q1</th><th class="num">Q3</th><th class="num">IQR</th><th class="num">Skewness</th></tr></thead><tbody id="stats-table-body"></tbody></table></div>
+          <p class="card-note">Standard deviation and variance use the sample formula (ddof = 1), matching pandas. Skewness uses the adjusted Fisher–Pearson coefficient. For continuous fields with all-unique values, the mode shown is the smallest observed value.</p>
+        </article>
+
+        <div class="charts-grid">
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Bike Price Distribution</h3><p>Histogram with 30 equal-width bins</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-price-histogram" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body"><canvas id="chart-price-histogram" aria-label="Histogram of bike price distribution"></canvas><div class="chart-empty">No records match the selected filters.</div></div>
+            <p class="chart-note" id="note-price-histogram">Loading chart interpretation…</p>
+          </article>
+
+          <article class="chart-card">
+            <div class="chart-head">
+              <div><h3>Correlation Heatmap</h3><p>Pearson coefficients across 10 numerical fields</p></div>
+              <button class="icon-btn chart-download" type="button" data-chart="chart-corr-heatmap" title="Download chart"><i data-lucide="download"></i></button>
+            </div>
+            <div class="chart-body heatmap-body">
+              <div class="heatmap-scroll"><canvas id="chart-corr-heatmap" aria-label="Correlation heatmap of numerical columns"></canvas></div>
+              <div class="heatmap-tooltip" id="heatmap-tooltip" hidden></div>
+              <div class="chart-empty">No records match the selected filters.</div>
+            </div>
+            <p class="chart-note" id="note-corr-heatmap">Loading chart interpretation…</p>
+          </article>
+        </div>
+
+        <div class="section-head"><div><h2>Key correlation coefficients</h2><p>Pearson r values computed from the current filtered records.</p></div></div>
+        <div class="corr-grid" id="stat-corr-cards"></div>
+
+        <div class="panel-grid two">
+          <article class="card">
+            <div class="card-head"><h3>Distribution shape notes</h3></div>
+            <ul class="insight-list" id="stats-shape-notes"></ul>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>How to read these statistics</h3></div>
+            <ul class="check-list">
+              <li><strong>Mean</strong> is sensitive to extreme values; <strong>median</strong> is more robust.</li>
+              <li><strong>IQR</strong> describes the middle 50% of records and is used for outlier flags.</li>
+              <li><strong>Skewness</strong> near 0 indicates a near-symmetric distribution.</li>
+              <li><strong>Correlation</strong> measures association, not causation.</li>
+              <li>Filtering changes all statistics, so values are recomputed live.</li>
+            </ul>
+          </article>
+        </div>
+      </section>
+
+      <!-- ================= EXPLORER ================= -->
+      <section class="page" id="page-explorer">
+        <div class="section-head">
+          <div><h2>Dataset explorer</h2><p>Search, sort and page through all cleaned records. Only the visible page is rendered for performance.</p></div>
+          <span class="badge badge-soft" id="explorer-count">10,000 records</span>
+        </div>
+
+        <article class="card explorer-card">
+          <div class="explorer-toolbar">
+            <label class="search-box">
+              <i data-lucide="search"></i>
+              <input id="explorer-search" type="search" placeholder="Search state, brand, model, fuel, owner…" autocomplete="off">
+            </label>
+            <label class="field inline-field">
+              <span>Rows per page</span>
+              <select id="explorer-page-size">
+                <option value="10">10</option>
+                <option value="25" selected>25</option>
+                <option value="50">50</option>
+                <option value="100">100</option>
+              </select>
+            </label>
+            <div class="explorer-actions">
+              <button id="explorer-download-filtered" class="btn btn-secondary btn-sm" type="button"><i data-lucide="download"></i> Filtered CSV</button>
+              <a class="btn btn-ghost btn-sm" href="data/cleaned_bike_sales_india.csv" download="cleaned_bike_sales_india.csv"><i data-lucide="database"></i> Full cleaned CSV</a>
+            </div>
+          </div>
+          <p class="explorer-meta" id="explorer-meta">Showing page 1</p>
+          <div class="table-wrap explorer-table-wrap">
+            <table class="data-table explorer-table" id="explorer-table">
+              <thead id="explorer-thead"></thead>
+              <tbody id="explorer-tbody"></tbody>
+            </table>
+          </div>
+          <div class="pagination" id="explorer-pagination"></div>
+        </article>
+
+        <div class="callout callout-info">
+          <i data-lucide="info"></i>
+          <div><strong>Download note:</strong> the filtered CSV respects the global filters and explorer search. The full cleaned CSV contains all 10,000 records and 23 columns.</div>
+        </div>
+      </section>
+
+      <!-- ================= INSIGHTS ================= -->
+      <section class="page" id="page-insights">
+        <div class="section-head">
+          <div><h2>Business insights</h2><p>Actual findings, assumptions and recommendations from the completed analysis.</p></div>
+          <div class="tag-legend">
+            <span class="tag tag-fact">Factual</span>
+            <span class="tag tag-assumption">Assumption</span>
+            <span class="tag tag-recommendation">Recommendation</span>
+          </div>
+        </div>
+        <div class="insights-grid" id="insights-grid"></div>
+        <div class="callout callout-warning">
+          <i data-lucide="alert-triangle"></i>
+          <div><strong>Limitations:</strong> the dataset may be synthetic; record counts are not sales volume; manufacturing year is not a sales year; electric and hybrid mileage units require verification; no customer, cost or transaction data is available.</div>
+        </div>
+      </section>
+
+      <!-- ================= REPORTS ================= -->
+      <section class="page" id="page-reports">
+        <div class="section-head">
+          <div><h2>Reports and downloads</h2><p>All deliverables point to real files copied into this frontend folder.</p></div>
+        </div>
+
+        <div class="report-grid">
+          <article class="report-card">
+            <span class="report-icon"><i data-lucide="file-text"></i></span>
+            <div><h3>Comprehensive 20-page PDF report</h3><p>Full methodology, statistical tables, 11 figures, findings and recommendations.</p></div>
+            <div class="report-actions">
+              <a class="btn btn-primary btn-sm" href="assets/reports/bike_sales_analysis_report.pdf" target="_blank" rel="noopener"><i data-lucide="external-link"></i> View PDF</a>
+              <a class="btn btn-ghost btn-sm" href="assets/reports/bike_sales_analysis_report.pdf" download="bike_sales_analysis_report.pdf"><i data-lucide="download"></i> Download</a>
+            </div>
+          </article>
+
+          <article class="report-card">
+            <span class="report-icon"><i data-lucide="file-edit"></i></span>
+            <div><h3>Editable Word report</h3><p>Editable version of the comprehensive analysis report for further customisation.</p></div>
+            <div class="report-actions">
+              <a class="btn btn-primary btn-sm" href="assets/reports/bike_sales_analysis_report.docx" download="bike_sales_analysis_report.docx"><i data-lucide="download"></i> Download Word</a>
+            </div>
+          </article>
+
+          <article class="report-card">
+            <span class="report-icon"><i data-lucide="file-spreadsheet"></i></span>
+            <div><h3>Cleaned dataset</h3><p>10,000 rows and 23 analytical columns, including engineered fields.</p></div>
+            <div class="report-actions">
+              <a class="btn btn-primary btn-sm" href="data/cleaned_bike_sales_india.csv" download="cleaned_bike_sales_india.csv"><i data-lucide="download"></i> Download CSV</a>
+            </div>
+          </article>
+
+          <article class="report-card">
+            <span class="report-icon"><i data-lucide="list-checks"></i></span>
+            <div><h3>KPI summary</h3><p>Verified KPI values with definitions and dataset notes.</p></div>
+            <div class="report-actions">
+              <a class="btn btn-primary btn-sm" href="assets/reports/kpi_summary.csv" download="kpi_summary.csv"><i data-lucide="download"></i> Download CSV</a>
+            </div>
+          </article>
+
+          <article class="report-card">
+            <span class="report-icon"><i data-lucide="lightbulb"></i></span>
+            <div><h3>Business insights</h3><p>Factual findings, assumptions and recommendations as a text file.</p></div>
+            <div class="report-actions">
+              <a class="btn btn-primary btn-sm" href="assets/reports/business_insights.txt" download="business_insights.txt"><i data-lucide="download"></i> Download TXT</a>
+            </div>
+          </article>
+
+          <article class="report-card">
+            <span class="report-icon"><i data-lucide="book-open"></i></span>
+            <div><h3>Earlier summary report</h3><p>The earlier 14-page PDF and Word summary from the initial analysis stage.</p></div>
+            <div class="report-actions">
+              <a class="btn btn-ghost btn-sm" href="assets/reports/analysis_report.pdf" target="_blank" rel="noopener"><i data-lucide="external-link"></i> View PDF</a>
+              <a class="btn btn-ghost btn-sm" href="assets/reports/analysis_report.docx" download="analysis_report.docx"><i data-lucide="download"></i> Word</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="section-head">
+          <div><h2>Analytical figure gallery</h2><p>All 11 chart images generated by the existing Python analysis.</p></div>
+          <span class="badge badge-soft">11 figures</span>
+        </div>
+        <div class="gallery" id="reports-gallery"></div>
+      </section>
+
+      <!-- ================= ABOUT ================= -->
+      <section class="page" id="page-about">
+        <div class="about-hero">
+          <span class="eyebrow"><i data-lucide="info"></i> About the project</span>
+          <h2>Bike Sales India – Business Intelligence Dashboard</h2>
+          <p>An end-to-end data analytics project that transforms a cleaned bike dataset into an interactive, evidence-based business intelligence experience.</p>
+        </div>
+
+        <div class="panel-grid two">
+          <article class="card">
+            <div class="card-head"><h3>Project overview</h3></div>
+            <p class="prose">This project analyses 10,000 bike records across 10 Indian states, 8 brands and 40 models. It covers data cleaning, preprocessing, exploratory analysis, statistical analysis, KPI analysis, business insight generation and professional reporting. The frontend presents the completed Python analysis in a modern, fully interactive dashboard.</p>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Project objectives</h3></div>
+            <ul class="check-list">
+              <li>Clean and standardise the raw bike dataset without altering the original files.</li>
+              <li>Quantify price, resale, retention, depreciation, mileage and age patterns.</li>
+              <li>Compare brand, state, fuel and market-segment performance.</li>
+              <li>Measure statistical dispersion, skewness, quartiles and correlations.</li>
+              <li>Convert findings into transparent business recommendations.</li>
+              <li>Deliver a professional dashboard and downloadable reports.</li>
+            </ul>
+          </article>
+        </div>
+
+        <div class="panel-grid two">
+          <article class="card">
+            <div class="card-head"><h3>Dataset description</h3></div>
+            <ul class="insight-list">
+              <li><strong>Scope:</strong> 10,000 bike records, 15 original columns, 23 cleaned analytical columns.</li>
+              <li><strong>Geography:</strong> 10 Indian states including Punjab, Maharashtra, Rajasthan, Uttar Pradesh and Gujarat.</li>
+              <li><strong>Entities:</strong> 8 brands, 40 models, 3 fuel types, 10 manufacturing years (2015–2024).</li>
+              <li><strong>Fields:</strong> state, brand, model, price, manufacturing year, engine capacity, fuel type, mileage, owner type, registration year, insurance, seller type, resale price and city tier.</li>
+              <li><strong>Limitations:</strong> no sales date, no transaction volume, no customer demographics, no cost data. The dataset may be synthetic.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Data analytics methodology</h3></div>
+            <ol class="method-list">
+              <li>Load the CSV with BOM handling and preserve an untouched raw copy.</li>
+              <li>Trim text, correct data types, impute missing values and remove duplicates.</li>
+              <li>Validate impossible values and dates; review IQR outliers without removing valid records.</li>
+              <li>Standardise names and categorical values; scale five numerical fields.</li>
+              <li>Engineer bike age, depreciation, depreciation percentage and market segments.</li>
+              <li>Run EDA, grouped summaries, statistical tests and correlation analysis.</li>
+              <li>Generate KPIs, 11 visualisations, business insights and professional reports.</li>
+            </ol>
+          </article>
+        </div>
+
+        <div class="panel-grid two">
+          <article class="card">
+            <div class="card-head"><h3>Technologies used</h3></div>
+            <div class="chip-row">
+              <span class="chip">Python</span><span class="chip">Pandas</span><span class="chip">NumPy</span><span class="chip">Matplotlib</span><span class="chip">Seaborn</span><span class="chip">Scikit-learn</span><span class="chip">ReportLab</span><span class="chip">python-docx</span><span class="chip">HTML5</span><span class="chip">CSS3</span><span class="chip">Vanilla JavaScript</span><span class="chip">Chart.js</span><span class="chip">Papa Parse</span><span class="chip">Lucide Icons</span>
+            </div>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Skills demonstrated</h3></div>
+            <div class="chip-row">
+              <span class="chip chip-teal">Data cleaning</span><span class="chip chip-teal">EDA</span><span class="chip chip-teal">Statistical analysis</span><span class="chip chip-teal">Feature engineering</span><span class="chip chip-teal">Data visualisation</span><span class="chip chip-teal">KPI design</span><span class="chip chip-teal">Business storytelling</span><span class="chip chip-teal">Dashboard UX</span><span class="chip chip-teal">Responsive design</span><span class="chip chip-teal">Report automation</span>
+            </div>
+          </article>
+        </div>
+
+        <div class="panel-grid two">
+          <article class="card">
+            <div class="card-head"><h3>Project deliverables</h3></div>
+            <ul class="check-list">
+              <li>Cleaned dataset with 23 analytical columns.</li>
+              <li>11 analytical figures covering trends, brands, geography, fuel, segments, resale, correlation and distributions.</li>
+              <li>KPI summary CSV and business insights text file.</li>
+              <li>Comprehensive 20-page PDF report and editable Word report.</li>
+              <li>Interactive responsive BI dashboard with filters and dataset explorer.</li>
+            </ul>
+          </article>
+          <article class="card">
+            <div class="card-head"><h3>Future scope</h3></div>
+            <ul class="check-list">
+              <li>Integrate verified transaction and sales-volume data.</li>
+              <li>Add real customer segmentation with income and usage variables.</li>
+              <li>Standardise electric and hybrid efficiency units.</li>
+              <li>Add forecasting, price prediction and depreciation modelling.</li>
+              <li>Connect to a live database or API for scheduled refreshes.</li>
+            </ul>
+          </article>
+        </div>
+
+        <article class="card author-card">
+          <div class="author-avatar">B</div>
+          <div>
+            <h3>Author information</h3>
+            <p><strong>Balaji</strong> · Data Analytics Project</p>
+            <p class="muted">Repository: bike-market-data-insights · Built with Python analytics and a vanilla web frontend.</p>
+          </div>
+          <div class="author-actions">
+            <a class="btn btn-primary btn-sm" href="assets/reports/README.md" target="_blank" rel="noopener"><i data-lucide="book-open"></i> Project README</a>
+            <a class="btn btn-ghost btn-sm" href="#reports" data-nav="reports"><i data-lucide="file-down"></i> Reports</a>
+          </div>
+        </article>
+
+        <div class="callout callout-warning">
+          <i data-lucide="alert-triangle"></i>
+          <div><strong>Responsible use:</strong> all findings are descriptive. The dataset may be synthetic, record counts are not sales volume, manufacturing year is not a sales year, and correlation does not imply causation.</div>
+        </div>
+      </section>
+
+      <footer class="site-footer">
+        <div><strong>Bike Sales India – Business Intelligence Dashboard</strong><span>Transforming Data into Actionable Business Insights</span></div>
+        <p>Record counts reflect dataset representation, not sales volume. Manufacturing year is not a sales year. Electric and hybrid mileage units require verification. The dataset may be synthetic.</p>
+      </footer>
+    </main>
+  </div>
+
+  <div class="modal" id="image-modal" hidden>
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <div><h3 id="modal-title">Chart</h3><p id="modal-caption"></p></div>
+        <button class="icon-btn" type="button" data-close-modal title="Close viewer"><i data-lucide="x"></i></button>
+      </div>
+      <div class="modal-body"><img id="modal-img" alt="Analytical chart preview"></div>
+      <div class="modal-foot">
+        <button class="btn btn-ghost btn-sm" id="modal-prev" type="button"><i data-lucide="chevron-left"></i> Previous</button>
+        <span id="modal-count" class="muted">1 / 11</span>
+        <button class="btn btn-ghost btn-sm" id="modal-next" type="button">Next <i data-lucide="chevron-right"></i></button>
+      </div>
+    </div>
+  </div>
+
+  <script src="assets/vendor/chart.umd.min.js"></script>
+  <script src="assets/vendor/papaparse.min.js"></script>
+  <script src="assets/vendor/lucide.min.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
