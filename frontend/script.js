@@ -99,6 +99,11 @@
       subtitle: 'Price, resale, retention, depreciation and mileage by manufacturer',
       filters: true
     },
+    compare: {
+      title: 'Brand Comparison',
+      subtitle: 'Side-by-side comparison of selected brands using live dataset values',
+      filters: false
+    },
     geo: {
       title: 'Geographical Analysis',
       subtitle: 'Record coverage and average price across Indian states',
@@ -153,7 +158,8 @@
     charts: new Map(),
     heatmapLayout: null,
     explorer: { search: '', page: 1, pageSize: 25, sortKey: 'price_inr', sortDir: 'desc' },
-    galleryIndex: 0
+    galleryIndex: 0,
+    compare: { brands: [], state: '', fuel: '', year: '', active: false }
   };
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -618,6 +624,9 @@
       if (currentPage() === 'stats') {
         renderHeatmap(getFilteredRecords());
       }
+      if (currentPage() === 'compare' && state.compare.active) {
+        renderCompareCharts();
+      }
     }, 250));
   }
 
@@ -666,6 +675,7 @@
           if (!state.records.length) throw new Error('No valid records were found in the CSV file.');
           state.loaded = true;
           initFilterOptions();
+          initCompareControls();
           initExplorer();
           renderStaticContent();
           refreshAnalytics();
@@ -1430,13 +1440,240 @@
     state.explorer.sortDir = 'desc';
   }
 
-  function init() {
-    initTheme();
-    initSidebar();
-    initGalleryModal();
-    bindEvents();
-    loadData();
+  /* ================= BRAND COMPARISON ================= */
+  const COMPARE_COLORS = ['#2e86ab', '#b8912a', '#0f9d9d', '#7c5cbf'];
+
+  function compareBrandColor(index) {
+    return COMPARE_COLORS[index % COMPARE_COLORS.length];
   }
+
+  function initCompareControls() {
+    const brands = unique(state.records.map((r) => r.brand)).sort((a, b) => a.localeCompare(b));
+    const states = unique(state.records.map((r) => r.state)).sort((a, b) => a.localeCompare(b));
+    const fuels = unique(state.records.map((r) => r.fuel_type)).sort((a, b) => a.localeCompare(b));
+    const years = unique(state.records.map((r) => r.year_of_manufacture)).sort((a, b) => a - b);
+    const fill = (id, items, allLabel) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const current = el.value;
+      el.innerHTML = `<option value="">${esc(allLabel)}</option>` + items.map((v) => `<option value="${esc(String(v))}">${esc(String(v))}</option>`).join('');
+      if (items.map(String).includes(String(current))) el.value = current;
+    };
+    state.compare.allBrands = brands;
+    ['compare-brand-1', 'compare-brand-2', 'compare-brand-3'].forEach((id, idx) => {
+      populateCompareBrandSelect(id, idx, '');
+    });
+    fill('compare-state', states, 'All states');
+    fill('compare-fuel', fuels, 'All fuel types');
+    fill('compare-year', years, 'All years');
+    syncCompareBrandOptions();
+  }
+
+  function populateCompareBrandSelect(id, idx, query) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const brands = state.compare.allBrands || [];
+    const current = el.value;
+    const q = String(query || '').trim().toLowerCase();
+    const label = idx === 2 ? 'Select brand (optional)' : 'Select brand';
+    const filtered = brands.filter((b) => !q || b.toLowerCase().includes(q));
+    const options = [`<option value="">${label}</option>`];
+    // keep current visible even if filtered out
+    if (current && !filtered.includes(current)) {
+      options.push(`<option value="${esc(current)}">${esc(current)}</option>`);
+    }
+    filtered.forEach((b) => { options.push(`<option value="${esc(b)}">${esc(b)}</option>`); });
+    el.innerHTML = options.join('');
+    if (brands.includes(current) || (current && !filtered.includes(current))) el.value = current;
+  }
+
+  function getCompareSelection() {
+    const ids = ['compare-brand-1', 'compare-brand-2', 'compare-brand-3'];
+    return ids.map((id) => document.getElementById(id)?.value || '').filter(Boolean);
+  }
+
+  function syncCompareBrandOptions() {
+    const ids = ['compare-brand-1', 'compare-brand-2', 'compare-brand-3'];
+    const selected = ids.map((id) => document.getElementById(id)?.value || '');
+    ids.forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      Array.from(el.options).forEach((opt) => {
+        if (!opt.value) { opt.disabled = false; return; }
+        const takenElsewhere = selected.some((v, i) => i !== idx && v === opt.value);
+        opt.disabled = takenElsewhere;
+      });
+    });
+  }
+
+  function setCompareValidation(message, ok = false) {
+    const el = document.getElementById('compare-validation');
+    if (!el) return;
+    el.textContent = message || '';
+    el.classList.toggle('ok', Boolean(ok && message));
+  }
+
+  function getCompareFilteredRecords() {
+    const c = state.compare;
+    return state.records.filter((record) => {
+      if (c.state && record.state !== c.state) return false;
+      if (c.fuel && record.fuel_type !== c.fuel) return false;
+      if (c.year && String(record.year_of_manufacture) !== String(c.year)) return false;
+      return true;
+    });
+  }
+
+  function compareMetricSpec() {
+    return [
+      { key: 'records', label: 'Total bike records', hint: 'Dataset coverage (not actual sales)', type: 'int', better: 'high', tooltip: 'Number of rows in the cleaned dataset for this brand under the selected comparison filters. This is dataset coverage, not sales volume.' },
+      { key: 'avgPrice', label: 'Average price', hint: 'Mean listed price (INR)', type: 'money', better: 'low', tooltip: 'Average of price_inr. Lower is more affordable for buyers.' },
+      { key: 'medianPrice', label: 'Median price', hint: 'Typical listed price (INR)', type: 'money', better: 'low', tooltip: 'Median of price_inr, less affected by extremes.' },
+      { key: 'minPrice', label: 'Minimum price', hint: 'Lowest listed price (INR)', type: 'money', better: 'low', tooltip: 'Minimum price_inr observed.' },
+      { key: 'maxPrice', label: 'Maximum price', hint: 'Highest listed price (INR)', type: 'money', better: 'high', tooltip: 'Maximum price_inr observed (indicates premium reach, not inherently better).' , neutral: true},
+      { key: 'avgMileage', label: 'Average mileage', hint: 'Recorded efficiency value', type: 'decimal', suffix: ' km/l', better: 'high', tooltip: 'Average of mileage_kmpl. Compared only when fuel contexts are comparable; Electric/Hybrid units require verification.', mileage: true },
+      { key: 'avgEngine', label: 'Average engine capacity', hint: 'Mean engine size (cc)', type: 'decimal', suffix: ' cc', better: 'neutral', tooltip: 'Average engine_capacity_cc. Higher is not universally better; depends on use case.' , neutral: true},
+      { key: 'avgResale', label: 'Average resale price', hint: 'Mean resale value (INR)', type: 'money', better: 'high', tooltip: 'Average of resale_price_inr. Higher indicates stronger resale value in this dataset.' },
+      { key: 'avgDepPct', label: 'Average depreciation', hint: 'Mean depreciation percentage', type: 'percent', better: 'low', tooltip: 'Average of depreciation_percentage. Lower means slower value loss.' },
+      { key: 'retention', label: 'Resale value retention', hint: 'Total resale ? total price', type: 'percent', better: 'high', tooltip: 'Sum(resale_price_inr) / Sum(price_inr) * 100. Higher means better value retained.' },
+      { key: 'avgAge', label: 'Average bike age', hint: 'Reference year 2026', type: 'decimal', suffix: ' yrs', better: 'low', tooltip: 'Average bike_age (2026 - year_of_manufacture). Lower means newer stock in the dataset.' },
+      { key: 'fuelDist', label: 'Fuel type distribution', hint: 'Share by fuel type', type: 'text', better: 'neutral', tooltip: 'Distribution of fuel_type records for the brand under current filters.', neutral: true },
+      { key: 'topStates', label: 'Top state distribution', hint: 'Most represented states', type: 'text', better: 'neutral', tooltip: 'Top states by record count for this brand (dataset coverage).', neutral: true },
+      { key: 'insuranceDist', label: 'Insurance status distribution', hint: 'Share by insurance status', type: 'text', better: 'neutral', tooltip: 'Distribution of insurance_status for the brand under current filters.', neutral: true }
+    ];
+  }
+
+  function formatMetricValue(metric, value) {
+    if (value === null || value === undefined || (typeof value === 'number' && !Number.isFinite(value))) return 'N/A';
+    if (metric.type === 'money') return formatINR(value, 2);
+    if (metric.type === 'percent') return formatPct(value);
+    if (metric.type === 'int') return formatInt(value);
+    if (metric.type === 'decimal') return `${formatNumber(value, 2)}${metric.suffix || ''}`;
+    return String(value);
+  }
+
+  function computeBrandComparison(records, brand) {
+    const rows = records.filter((r) => r.brand === brand);
+    const count = rows.length;
+    const prices = rows.map((r) => r.price_inr).filter(Number.isFinite);
+    const resales = rows.map((r) => r.resale_price_inr).filter(Number.isFinite);
+    const totalPrice = sum(prices);
+    const totalResale = sum(resales);
+    const fuelCounts = {};
+    rows.forEach((r) => { fuelCounts[r.fuel_type] = (fuelCounts[r.fuel_type] || 0) + 1; });
+    const stateCounts = {};
+    rows.forEach((r) => { stateCounts[r.state] = (stateCounts[r.state] || 0) + 1; });
+    const insCounts = {};
+    rows.forEach((r) => { insCounts[r.insurance_status] = (insCounts[r.insurance_status] || 0) + 1; });
+    const distText = (obj) => {
+      const entries = Object.entries(obj).sort((a, b) => b[1] - a[1]);
+      if (!entries.length) return 'N/A';
+      return entries.map(([k, v]) => `${k}: ${formatInt(v)} (${formatPct(count ? v / count * 100 : 0, 1)})`).join(', ');
+    };
+    const topStates = Object.entries(stateCounts).sort((a, b) => b[1] - a[1]).slice(0, 3);
+    const dominantFuel = Object.entries(fuelCounts).sort((a, b) => b[1] - a[1])[0];
+    return {
+      brand,
+      rows,
+      records: count,
+      avgPrice: count ? mean(prices) : NaN,
+      medianPrice: count ? median(prices) : NaN,
+      minPrice: count ? Math.min(...prices) : NaN,
+      maxPrice: count ? Math.max(...prices) : NaN,
+      avgMileage: count ? mean(rows.map((r) => r.mileage_kmpl)) : NaN,
+      avgEngine: count ? mean(rows.map((r) => r.engine_capacity_cc)) : NaN,
+      avgResale: count ? mean(resales) : NaN,
+      avgDepPct: count ? mean(rows.map((r) => r.depreciation_percentage)) : NaN,
+      retention: totalPrice ? (totalResale / totalPrice) * 100 : NaN,
+      avgAge: count ? mean(rows.map((r) => r.bike_age)) : NaN,
+      fuelDist: distText(fuelCounts),
+      topStates: topStates.length ? topStates.map(([k, v]) => `${k} (${formatInt(v)})`).join(', ') : 'N/A',
+      insuranceDist: distText(insCounts),
+      fuelCounts,
+      stateCounts,
+      dominantFuel: dominantFuel ? dominantFuel[0] : '',
+      dominantFuelShare: dominantFuel && count ? dominantFuel[1] / count : 0
+    };
+  }
+
+  function compareIsMileageComparable(stats) {
+    // Comparable if user applied a fuel filter, OR all selected brands have a single dominant fuel type and it's the same.
+    if (state.compare.fuel) return { comparable: true, reason: `Fuel filter applied (${state.compare.fuel}); mileage units are within the same fuel context.` };
+    const fuels = stats.map((s) => s.dominantFuel).filter(Boolean);
+    const allSame = fuels.length === stats.length && new Set(fuels).size === 1;
+    if (allSame) return { comparable: true, reason: `All selected brands are predominantly ${fuels[0]} in this scope; mileage comparison is within the same dominant fuel context (units still require verification).` };
+    return { comparable: false, reason: 'Selected brands have different dominant fuel mixes; mileage units/contexts may not be comparable across Electric/Hybrid/Petrol. Mileage winner is not declared.' };
+  }
+
+  function getBestWorst(metric, stats) {
+    if (metric.neutral) return { best: new Set(), worst: new Set(), note: 'neutral' };
+    const vals = stats.map((s) => ({ brand: s.brand, value: s[metric.key] }));
+    const valid = vals.filter((v) => Number.isFinite(v.value));
+    if (valid.length < 2) return { best: new Set(), worst: new Set(), note: 'insufficient' };
+    const bestVal = metric.better === 'low' ? Math.min(...valid.map((v) => v.value)) : Math.max(...valid.map((v) => v.value));
+    const worstVal = metric.better === 'low' ? Math.max(...valid.map((v) => v.value)) : Math.min(...valid.map((v) => v.value));
+    const best = new Set(valid.filter((v) => v.value === bestVal).map((v) => v.brand));
+    const worst = new Set(valid.filter((v) => v.value === worstVal && bestVal !== worstVal).map((v) => v.brand));
+    return { best, worst, bestVal, worstVal };
+  }
+
+  function renderComparison() {
+    const selected = getCompareSelection();
+    const uniqueSelected = unique(selected);
+    const empty = document.getElementById('compare-empty');
+    const results = document.getElementById('compare-results');
+    const badge = document.getElementById('compare-record-badge');
+
+    if (selected.length < 2) {
+      setCompareValidation('Select at least two brands to compare.');
+      state.compare.active = false;
+      if (empty) empty.classList.remove('hidden');
+      if (results) results.classList.add('hidden');
+      if (badge) badge.textContent = 'Select brands to compare';
+      return;
+    }
+    if (uniqueSelected.length !== selected.length) {
+      setCompareValidation('Each selected brand must be different.');
+      state.compare.active = false;
+      if (empty) empty.classList.remove('hidden');
+      if (results) results.classList.add('hidden');
+      return;
+    }
+
+    state.compare.brands = selected;
+    state.compare.state = document.getElementById('compare-state')?.value || '';
+    state.compare.fuel = document.getElementById('compare-fuel')?.value || '';
+    state.compare.year = document.getElementById('compare-year')?.value || '';
+    state.compare.active = true;
+
+    const scope = getCompareFilteredRecords();
+    const stats = selected.map((b) => computeBrandComparison(scope, b));
+    const totalInScope = scope.length;
+    const anyData = stats.some((s) => s.records > 0);
+
+    if (!anyData) {
+      setCompareValidation('No records found for the selected brands under the current comparison filters. Try clearing State/Fuel/Year filters.', false);
+      if (empty) empty.classList.remove('hidden');
+      if (results) results.classList.add('hidden');
+      if (badge) badge.textContent = 'No matching records';
+      return;
+    }
+
+    const missing = stats.filter((s) => s.records === 0).map((s) => s.brand);
+    setCompareValidation(missing.length ? `No records for: ${missing.join(', ')} under current filters. Showing available brands.` : `Comparing ${stats.filter(s=>s.records>0).length} brands across ${formatInt(totalInScope)} filtered records.`, missing.length === 0);
+    if (empty) empty.classList.add('hidden');
+    if (results) results.classList.remove('hidden');
+    if (badge) badge.textContent = `${selected.length} brands ? ${formatInt(totalInScope)} records in scope`;
+
+    const ctx = document.getElementById('compare-context');
+    const filters = [state.compare.state ? `State: ${state.compare.state}` : null, state.compare.fuel ? `Fuel: ${state.compare.fuel}` : null, state.compare.year ? `Year: ${state.compare.year}` : null].filter(Boolean);
+    if (ctx) ctx.textContent = `Based on ${formatInt(totalInScope)} cleaned records${filters.length ? ` (filters: ${filters.join(', ')})` : ' (no comparison filters)'}. Favourable values are highlighted per metric; highlighting is not a universal ranking.`;
+
+    renderCompareSummaryCards(stats);
+    renderCompareTable(stats);
+    renderCompareInsights(stats);
+    renderCompareCharts(stats);
+  }
+
 
   function chartTheme() {
     const styles = getComputedStyle(document.documentElement);
@@ -1586,7 +1823,8 @@
       segment: renderSegmentCharts,
       fuel: renderFuelCharts,
       resale: renderResaleCharts,
-      stats: renderStatsCharts
+      stats: renderStatsCharts,
+      compare: renderCompareCharts
     };
     if (renderers[page]) renderers[page]();
   }
@@ -2293,5 +2531,290 @@
     bindHeatmapEvents();
   }
 
+  function renderCompareCharts(passedStats) {
+    if (!state.compare.active) {
+      // clear compare charts silently
+      ['chart-compare-price-resale','chart-compare-mileage','chart-compare-dep-ret','chart-compare-radar','chart-compare-state'].forEach((id)=>{ if (state.charts.has(id)) { try{state.charts.get(id).destroy();}catch(e){} state.charts.delete(id);} const c=document.getElementById(id); const b=c?c.closest('.chart-body'):null; if(b) b.classList.add('empty'); });
+      const box = document.getElementById('chart-compare-box'); if (box) { box.classList.add('empty'); box.innerHTML='<div class="chart-empty">Select brands to compare.</div>'; }
+      const fg = document.getElementById('compare-fuel-grid'); if (fg) fg.innerHTML='';
+      return;
+    }
+    const stats = passedStats || (() => {
+      const scope = getCompareFilteredRecords();
+      return (state.compare.brands || []).map((b) => computeBrandComparison(scope, b));
+    })();
+    const valid = stats.filter((s) => s.records > 0);
+    const theme = chartTheme();
+    const labels = valid.map((s) => s.brand);
+    const colors = valid.map((s, i) => compareBrandColor(state.compare.brands.indexOf(s.brand) >= 0 ? state.compare.brands.indexOf(s.brand) : i));
+    // Fix colors to match selection order
+    const colorFor = (brand) => compareBrandColor(stats.findIndex((x) => x.brand === brand));
+    const colors2 = valid.map((s) => colorFor(s.brand));
+
+    // Price vs resale grouped bar
+    if (!valid.length) {
+      emptyChart('chart-compare-price-resale', 'note-compare-price-resale', 'Select brands to compare.');
+    } else {
+      const options = baseOptions(theme, { legend: true, yCurrency: true, yTitle: 'INR' });
+      options.plugins.tooltip = currencyTooltip(theme);
+      createChart('chart-compare-price-resale', {
+        type: 'bar',
+        data: { labels, datasets: [
+          { label: 'Avg price', data: valid.map((s) => s.avgPrice), backgroundColor: colors2.map((c) => withAlpha(c, 0.75)), borderColor: colors2, borderWidth: 1, borderRadius: 5 },
+          { label: 'Avg resale', data: valid.map((s) => s.avgResale), backgroundColor: colors2.map((c) => withAlpha(c, 0.35)), borderColor: colors2, borderWidth: 2, borderRadius: 5 }
+        ]},
+        options
+      });
+      const bestPrice = valid.slice().sort((a,b)=>a.avgPrice-b.avgPrice)[0];
+      const bestResale = valid.slice().sort((a,b)=>b.avgResale-a.avgResale)[0];
+      setNote('note-compare-price-resale', `Lowest avg price: <strong>${esc(bestPrice.brand)}</strong> (${formatINR(bestPrice.avgPrice,0)}). Highest avg resale: <strong>${esc(bestResale.brand)}</strong> (${formatINR(bestResale.avgResale,0)}).`);
+    }
+
+    // Mileage bar
+    const mileageCheck = compareIsMileageComparable(valid);
+    if (!valid.length) {
+      emptyChart('chart-compare-mileage', 'note-compare-mileage', 'Select brands to compare.');
+    } else {
+      const options = baseOptions(theme, { yTitle: 'Mileage (recorded)' });
+      options.scales.y.ticks.callback = (v) => formatNumber(v, 0);
+      options.plugins.tooltip = { backgroundColor: theme.text, titleColor: theme.surface, bodyColor: theme.surface, borderColor: theme.border, borderWidth:1, padding:10, callbacks:{ label:(ctx)=>`${ctx.dataset.label}: ${formatNumber(ctx.parsed.y,2)} km/l (recorded)` } };
+      createChart('chart-compare-mileage', {
+        type: 'bar',
+        data: { labels, datasets: [{ label: 'Avg mileage', data: valid.map((s)=>s.avgMileage), backgroundColor: colors2.map((c)=>withAlpha(c,0.72)), borderColor: colors2, borderWidth:1, borderRadius:6, maxBarThickness: 80 }]},
+        options
+      });
+      if (mileageCheck.comparable) {
+        const best = valid.slice().sort((a,b)=>b.avgMileage-a.avgMileage)[0];
+        setNote('note-compare-mileage', `Highest recorded mileage: <strong>${esc(best.brand)}</strong> (${formatNumber(best.avgMileage,2)} km/l). ${esc(mileageCheck.reason)}`);
+      } else {
+        setNote('note-compare-mileage', `<span class="compare-note-warn"><strong>Caution:</strong></span> ${esc(mileageCheck.reason)}`);
+      }
+    }
+
+    // Depreciation & retention grouped
+    if (!valid.length) {
+      emptyChart('chart-compare-dep-ret', 'note-compare-dep-ret', 'Select brands to compare.');
+    } else {
+      const options = baseOptions(theme, { legend: true, yPercent: true, yTitle: 'Percent' });
+      options.plugins.tooltip = { backgroundColor: theme.text, titleColor: theme.surface, bodyColor: theme.surface, borderColor: theme.border, borderWidth:1, padding:10, callbacks:{ label:(ctx)=>`${ctx.dataset.label}: ${formatPct(ctx.parsed.y)}` } };
+      createChart('chart-compare-dep-ret', {
+        type: 'bar',
+        data: { labels, datasets: [
+          { label: 'Avg depreciation %', data: valid.map((s)=>s.avgDepPct), backgroundColor: 'rgba(192,57,43,0.55)', borderColor: '#c0392b', borderWidth:1, borderRadius:5 },
+          { label: 'Resale retention %', data: valid.map((s)=>s.retention), backgroundColor: 'rgba(22,137,107,0.55)', borderColor: '#16896b', borderWidth:1, borderRadius:5 }
+        ]},
+        options
+      });
+      const lowDep = valid.slice().sort((a,b)=>a.avgDepPct-b.avgDepPct)[0];
+      const highRet = valid.slice().sort((a,b)=>b.retention-a.retention)[0];
+      setNote('note-compare-dep-ret', `Lowest depreciation: <strong>${esc(lowDep.brand)}</strong> (${formatPct(lowDep.avgDepPct)}). Highest retention: <strong>${esc(highRet.brand)}</strong> (${formatPct(highRet.retention)}).`);
+    }
+
+    // Radar (normalized)
+    if (!valid.length) {
+      emptyChart('chart-compare-radar', 'note-compare-radar', 'Select brands to compare.');
+    } else {
+      const metrics = [
+        { label: 'Affordability', get: (s)=>s.avgPrice, invert: true },
+        { label: 'Resale value', get: (s)=>s.avgResale, invert: false },
+        { label: 'Retention', get: (s)=>s.retention, invert: false },
+        { label: 'Low depreciation', get: (s)=>s.avgDepPct, invert: true },
+        { label: 'Mileage', get: (s)=>s.avgMileage, invert: false, skip: !mileageCheck.comparable },
+        { label: 'Newer stock', get: (s)=>s.avgAge, invert: true }
+      ].filter(m=>!m.skip);
+      const norm = (metric) => {
+        const vals = valid.map((s)=>metric.get(s)).filter(Number.isFinite);
+        const min = Math.min(...vals), max = Math.max(...vals);
+        return valid.map((s) => {
+          const v = metric.get(s);
+          if (!Number.isFinite(v) || max === min) return 50;
+          const n = (v - min) / (max - min);
+          return Math.round((metric.invert ? (1 - n) : n) * 100);
+        });
+      };
+      const datasets = valid.map((s, i) => {
+        const data = metrics.map((m) => norm(m)[i]);
+        const c = colorFor(s.brand);
+        return { label: s.brand, data, backgroundColor: withAlpha(c, 0.16), borderColor: c, pointBackgroundColor: c, borderWidth: 2 };
+      });
+      createChart('chart-compare-radar', {
+        type: 'radar',
+        data: { labels: metrics.map((m)=>m.label), datasets },
+        options: {
+          responsive: true, maintainAspectRatio: false,
+          plugins: { legend: { display: true, position: 'bottom', labels: { color: theme.textSoft, boxWidth: 12, usePointStyle: true } }, tooltip: { callbacks: { label: (ctx)=>`${ctx.dataset.label}: ${ctx.parsed.r}/100 (normalized)` } } },
+          scales: { r: { min:0, max:100, ticks:{ display:false }, grid:{ color: theme.border }, angleLines:{ color: theme.border }, pointLabels:{ color: theme.textSoft, font:{ size: 11 } } } }
+        }
+      });
+      setNote('note-compare-radar', `Radar shows normalized scores (0?100) within the selected brands only. "Affordability" and "Low depreciation" are inverted so higher is better.${!mileageCheck.comparable ? ' Mileage excluded because fuel contexts are not comparable.' : ''}`);
+    }
+
+    // Box plot
+    renderCompareBoxPlot(valid);
+
+    // State-wise comparison
+    if (!valid.length) {
+      emptyChart('chart-compare-state', 'note-compare-state', 'Select brands to compare.');
+    } else {
+      const allStates = unique(valid.flatMap((s) => Object.keys(s.stateCounts))).sort();
+      const options = baseOptions(theme, { legend: true, yTitle: 'Record count' });
+      options.plugins.tooltip = { backgroundColor: theme.text, titleColor: theme.surface, bodyColor: theme.surface, borderColor: theme.border, borderWidth:1, padding:10, callbacks:{ label:(ctx)=>`${ctx.dataset.label}: ${formatInt(ctx.parsed.y)} records` } };
+      createChart('chart-compare-state', {
+        type: 'bar',
+        data: { labels: allStates, datasets: valid.map((s) => { const c = colorFor(s.brand); return { label: s.brand, data: allStates.map((st)=>s.stateCounts[st] || 0), backgroundColor: withAlpha(c,0.72), borderColor: c, borderWidth:1, borderRadius:4 }; }) },
+        options
+      });
+      setNote('note-compare-state', `State-wise record coverage for the selected scope. Counts reflect dataset representation, not sales.`);
+    }
+
+    // Fuel doughnuts per brand
+    renderCompareFuelCharts(valid);
+  }
+
+  function renderCompareBoxPlot(stats) {
+    const container = document.getElementById('chart-compare-box');
+    if (!container) return;
+    const theme = chartTheme();
+    const items = stats.map((s, i) => ({ label: s.brand, color: compareBrandColor(state.compare.brands.indexOf(s.brand)), profile: quartileProfile(s.rows.map(r=>r.price_inr).filter(Number.isFinite)) })).filter((x) => x.profile.sorted.length);
+    if (!items.length) {
+      container.classList.add('empty');
+      container.innerHTML = '<div class="chart-empty">No records match the selected comparison.</div>';
+      setNote('note-compare-box', 'No records match the selected comparison.');
+      return;
+    }
+    container.classList.remove('empty');
+    const width = 900, height = 420;
+    const margin = { top: 24, right: 24, bottom: 60, left: 78 };
+    const plotW = width - margin.left - margin.right;
+    const plotH = height - margin.top - margin.bottom;
+    const allVals = items.flatMap((it)=>[it.profile.min, it.profile.max]);
+    const rawMin = Math.min(...allVals), rawMax = Math.max(...allVals);
+    const pad = (rawMax - rawMin) * 0.08 || 10000;
+    const yMin = rawMin - pad, yMax = rawMax + pad;
+    const y = (v) => margin.top + (yMax - v) / (yMax - yMin) * plotH;
+    const step = plotW / items.length;
+    const boxW = Math.min(60, step * 0.45);
+    const ticks = Array.from({length:5}, (_,i)=> yMin + (yMax-yMin)*i/4);
+    const grid = ticks.map((v)=>`<line x1="${margin.left}" x2="${width-margin.right}" y1="${y(v)}" y2="${y(v)}" stroke="${theme.border}"/><text x="${margin.left-10}" y="${y(v)+4}" text-anchor="end" fill="${theme.muted}" font-size="11">${esc(formatCompactINR(v))}</text>`).join('');
+    const boxes = items.map((it, idx) => {
+      const cx = margin.left + step*(idx+0.5);
+      const p = it.profile;
+      return `<g>
+        <line x1="${cx}" x2="${cx}" y1="${y(p.low)}" y2="${y(p.high)}" stroke="${it.color}" stroke-width="1.8"/>
+        <line x1="${cx-boxW*0.35}" x2="${cx+boxW*0.35}" y1="${y(p.low)}" y2="${y(p.low)}" stroke="${it.color}" stroke-width="1.8"/>
+        <line x1="${cx-boxW*0.35}" x2="${cx+boxW*0.35}" y1="${y(p.high)}" y2="${y(p.high)}" stroke="${it.color}" stroke-width="1.8"/>
+        <rect x="${cx-boxW/2}" y="${y(p.q3)}" width="${boxW}" height="${Math.max(2,y(p.q1)-y(p.q3))}" rx="5" fill="${withAlpha(it.color,0.25)}" stroke="${it.color}" stroke-width="1.8"/>
+        <line x1="${cx-boxW/2}" x2="${cx+boxW/2}" y1="${y(p.q2)}" y2="${y(p.q2)}" stroke="${it.color}" stroke-width="2.6"/>
+        <text x="${cx}" y="${height-margin.bottom+24}" text-anchor="middle" fill="${theme.textSoft}" font-size="12" font-weight="600">${esc(it.label)}</text>
+        <text x="${cx}" y="${height-margin.bottom+40}" text-anchor="middle" fill="${theme.muted}" font-size="10">Median ${esc(formatCompactINR(p.q2))}</text>
+      </g>`;
+    }).join('');
+    container.innerHTML = `<svg viewBox="0 0 ${width} ${height}" role="img" aria-label="Brand price distribution box plot"><rect width="${width}" height="${height}" fill="${theme.surface}"/>${grid}<line x1="${margin.left}" x2="${margin.left}" y1="${margin.top}" y2="${height-margin.bottom}" stroke="${theme.border}"/>${boxes}</svg>`;
+    const medians = items.map((it)=>it.profile.q2);
+    setNote('note-compare-box', `Median listed price ranges from <strong>${formatINR(Math.min(...medians),0)}</strong> to <strong>${formatINR(Math.max(...medians),0)}</strong> across selected brands.`);
+  }
+
+  function renderCompareFuelCharts(stats) {
+    const container = document.getElementById('compare-fuel-grid');
+    if (!container) return;
+    container.innerHTML = stats.map((s, i) => `
+      <article class="chart-card compare-fuel-card">
+        <div class="chart-head">
+          <div><h3 style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:50%;background:${compareBrandColor(state.compare.brands.indexOf(s.brand))};display:inline-block"></span>${esc(s.brand)}</h3><p>Fuel mix in selected scope</p></div>
+        </div>
+        <div class="chart-body"><canvas id="chart-compare-fuel-${i}"></canvas><div class="chart-empty">No data.</div></div>
+        <p class="chart-note" id="note-compare-fuel-${i}"></p>
+      </article>`).join('');
+    const theme = chartTheme();
+    const fuelColors = { 'Petrol': '#2e86ab', 'Electric': '#0f9d9d', 'Hybrid': '#b8912a' };
+    stats.forEach((s, i) => {
+      const id = `chart-compare-fuel-${i}`;
+      const noteId = `note-compare-fuel-${i}`;
+      const entries = Object.entries(s.fuelCounts).sort((a,b)=>b[1]-a[1]);
+      if (!entries.length || s.records === 0) { emptyChart(id, noteId, 'No records for this brand in scope.'); return; }
+      createChart(id, {
+        type: 'doughnut',
+        data: { labels: entries.map(([k])=>k), datasets: [{ data: entries.map(([,v])=>v), backgroundColor: entries.map(([k])=>withAlpha(fuelColors[k] || '#7c5cbf', 0.75)), borderColor: entries.map(([k])=>fuelColors[k] || '#7c5cbf'), borderWidth: 2, hoverOffset: 6 }] },
+        options: { responsive:true, maintainAspectRatio:false, plugins:{ legend:{ display:true, position:'bottom', labels:{ color: theme.textSoft, boxWidth:12, usePointStyle:true } }, tooltip:{ callbacks:{ label:(ctx)=>`${ctx.label}: ${formatInt(ctx.parsed)} (${formatPct(s.records?ctx.parsed/s.records*100:0)})` } } }, cutout:'58%' }
+      });
+      setNote(noteId, `${entries[0][0]} dominates (${formatPct(entries[0][1]/s.records*100,1)} of ${formatInt(s.records)} records).`);
+    });
+  }
+
+  function downloadComparisonCsv() {
+    if (!state.compare.active) { showToast('Run a comparison first.', 'error'); return; }
+    const scope = getCompareFilteredRecords();
+    const stats = (state.compare.brands || []).map((b) => computeBrandComparison(scope, b));
+    const metrics = compareMetricSpec();
+    const header = ['Metric', ...stats.map((s)=>s.brand)];
+    const rows = metrics.map((m) => [m.label, ...stats.map((s) => {
+      const v = s[m.key];
+      if (v === null || v === undefined || (typeof v === 'number' && !Number.isFinite(v))) return 'N/A';
+      if (m.type === 'money') return Number(v.toFixed(2));
+      if (m.type === 'percent') return Number(v.toFixed(2));
+      if (m.type === 'decimal') return Number(v.toFixed(2));
+      if (m.type === 'int') return Number(v);
+      return String(v);
+    })]);
+    const csv = Papa.unparse([header, ...rows]);
+    const blob = new Blob([`\ufeff${csv}`], { type: 'text/csv;charset=utf-8' });
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(blob);
+    link.download = `brand_comparison_${new Date().toISOString().slice(0,10)}.csv`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+    showToast('Comparison CSV downloaded');
+  }
+
+  function printComparison() {
+    if (!state.compare.active) { showToast('Run a comparison first.', 'error'); return; }
+    // ensure we're on compare page then print
+    const prev = currentPage();
+    if (prev !== 'compare') navigate('compare');
+    setTimeout(() => { window.print(); }, 350);
+  }
+
+  function resetComparison() {
+    ['compare-brand-1','compare-brand-2','compare-brand-3','compare-state','compare-fuel','compare-year','compare-brand-search-1','compare-brand-search-2','compare-brand-search-3'].forEach((id) => { const el = document.getElementById(id); if (el) el.value = ''; });
+    ['compare-brand-1','compare-brand-2','compare-brand-3'].forEach((id, idx) => populateCompareBrandSelect(id, idx, ''));
+    state.compare = { brands: [], state: '', fuel: '', year: '', active: false };
+    syncCompareBrandOptions();
+    setCompareValidation('');
+    const empty = document.getElementById('compare-empty');
+    const results = document.getElementById('compare-results');
+    if (empty) empty.classList.remove('hidden');
+    if (results) results.classList.add('hidden');
+    const badge = document.getElementById('compare-record-badge');
+    if (badge) badge.textContent = 'Select brands to compare';
+    showToast('Comparison reset');
+  }
+
+  function bindCompareEvents() {
+    ['compare-brand-1','compare-brand-2','compare-brand-3'].forEach((id, idx) => {
+      document.getElementById(id)?.addEventListener('change', () => { syncCompareBrandOptions(); setCompareValidation(''); });
+      const search = document.getElementById(`compare-brand-search-${idx + 1}`);
+      search?.addEventListener('input', debounce((e) => {
+        populateCompareBrandSelect(id, idx, e.target.value);
+        syncCompareBrandOptions();
+      }, 120));
+    });
+    document.getElementById('compare-run')?.addEventListener('click', () => { renderComparison(); if (state.compare.active) showToast('Comparison updated'); });
+    document.getElementById('compare-reset')?.addEventListener('click', resetComparison);
+    document.getElementById('compare-download')?.addEventListener('click', downloadComparisonCsv);
+    document.getElementById('compare-print')?.addEventListener('click', printComparison);
+  }
+
+  function init() {
+    initTheme();
+    initSidebar();
+    initGalleryModal();
+    bindEvents();
+    bindCompareEvents();
+    loadData();
+  }
+
   init();
 })();
+

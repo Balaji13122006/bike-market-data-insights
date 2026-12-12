@@ -40,6 +40,7 @@
       <a class="nav-item" href="#overview" data-page="overview" data-nav="overview"><i data-lucide="database"></i><span>Dataset Overview</span></a>
       <a class="nav-item" href="#preprocessing" data-page="preprocessing" data-nav="preprocessing"><i data-lucide="filter"></i><span>Data Preprocessing</span></a>
       <a class="nav-item" href="#brand" data-page="brand" data-nav="brand"><i data-lucide="tags"></i><span>Brand Analysis</span></a>
+      <a class="nav-item" href="#compare" data-page="compare" data-nav="compare"><i data-lucide="git-compare-arrows"></i><span>Brand Comparison</span></a>
       <a class="nav-item" href="#geo" data-page="geo" data-nav="geo"><i data-lucide="map"></i><span>Geographical Analysis</span></a>
       <a class="nav-item" href="#segment" data-page="segment" data-nav="segment"><i data-lucide="pie-chart"></i><span>Market Segmentation</span></a>
       <a class="nav-item" href="#fuel" data-page="fuel" data-nav="fuel"><i data-lucide="fuel"></i><span>Fuel and Mileage</span></a>
@@ -362,6 +363,175 @@
           <div class="card-head"><h3>Brand performance table</h3><span class="badge badge-soft">Record counts ≠ sales volume</span></div>
           <div class="table-wrap"><table class="data-table"><thead><tr><th>Brand</th><th class="num">Records</th><th class="num">Avg Price</th><th class="num">Avg Resale</th><th class="num">Retention</th><th class="num">Avg Depreciation</th><th class="num">Avg Mileage</th><th class="num">Avg Age</th></tr></thead><tbody id="brand-table-body"></tbody></table></div>
         </article>
+      </section>
+
+      <!-- ================= BRAND COMPARISON ================= -->
+      <section class="page" id="page-compare">
+        <div class="section-head">
+          <div>
+            <h2>Brand comparison</h2>
+            <p>Compare two or three brands side by side using live values from the cleaned dataset.</p>
+          </div>
+          <span class="badge badge-soft" id="compare-record-badge">Select brands to compare</span>
+        </div>
+
+        <article class="card compare-controls-card">
+          <div class="card-head">
+            <h3><i data-lucide="sliders-horizontal"></i> Comparison setup</h3>
+            <span class="badge badge-info">2?3 brands</span>
+          </div>
+          <div class="compare-controls-grid">
+            <label class="field">
+              <span>Brand 1</span>
+              <input id="compare-brand-search-1" class="compare-brand-search" type="search" placeholder="Search brand 1..." aria-label="Search brand 1">
+              <select id="compare-brand-1" class="compare-brand-select"><option value="">Select brand</option></select>
+            </label>
+            <label class="field">
+              <span>Brand 2</span>
+              <input id="compare-brand-search-2" class="compare-brand-search" type="search" placeholder="Search brand 2..." aria-label="Search brand 2">
+              <select id="compare-brand-2" class="compare-brand-select"><option value="">Select brand</option></select>
+            </label>
+            <label class="field">
+              <span>Brand 3 (optional)</span>
+              <input id="compare-brand-search-3" class="compare-brand-search" type="search" placeholder="Search brand 3..." aria-label="Search brand 3">
+              <select id="compare-brand-3" class="compare-brand-select"><option value="">Select brand (optional)</option></select>
+            </label>
+            <label class="field">
+              <span>State filter</span>
+              <select id="compare-state"><option value="">All states</option></select>
+            </label>
+            <label class="field">
+              <span>Fuel type filter</span>
+              <select id="compare-fuel"><option value="">All fuel types</option></select>
+            </label>
+            <label class="field">
+              <span>Manufacturing year filter</span>
+              <select id="compare-year"><option value="">All years</option></select>
+            </label>
+          </div>
+          <div class="filter-actions compare-actions">
+            <button id="compare-run" class="btn btn-primary" type="button"><i data-lucide="git-compare-arrows"></i> Compare Brands</button>
+            <button id="compare-reset" class="btn btn-ghost" type="button"><i data-lucide="rotate-ccw"></i> Reset Comparison</button>
+            <button id="compare-download" class="btn btn-secondary" type="button"><i data-lucide="download"></i> Download CSV</button>
+            <button id="compare-print" class="btn btn-ghost" type="button"><i data-lucide="printer"></i> Print report</button>
+            <span class="filter-hint"><i data-lucide="info"></i> Select at least two different brands. Filters narrow the comparison scope without changing the rest of the dashboard.</span>
+          </div>
+          <div id="compare-validation" class="compare-validation" role="status" aria-live="polite"></div>
+        </article>
+
+        <div id="compare-empty" class="empty-state compare-empty">
+          <i data-lucide="git-compare-arrows"></i>
+          <strong>Ready for brand comparison</strong>
+          <span>Choose two or three brands and click <strong>Compare Brands</strong> to generate a side-by-side table, charts and metric-specific insights.</span>
+        </div>
+
+        <div id="compare-results" class="compare-results hidden">
+          <div class="section-head">
+            <div>
+              <h2>Side-by-side comparison</h2>
+              <p id="compare-context">Calculated from the cleaned dataset. Favourable values are highlighted per metric.</p>
+            </div>
+          </div>
+
+          <div class="compare-cards" id="compare-summary-cards"></div>
+
+          <article class="card">
+            <div class="card-head">
+              <h3>Comparison table</h3>
+              <span class="badge badge-soft" id="compare-table-badge">0 metrics</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table compare-table" id="compare-table">
+                <thead id="compare-table-head"></thead>
+                <tbody id="compare-table-body"></tbody>
+              </table>
+            </div>
+            <p class="card-note" id="compare-table-note">Record counts represent dataset coverage, not actual sales. Mileage is compared only when selected brands share the same dominant recorded fuel context; mixed fuel contexts are flagged.</p>
+          </article>
+
+          <div class="section-head">
+            <div>
+              <h2>Comparison visualizations</h2>
+              <p>Each selected brand keeps a consistent colour across all charts.</p>
+            </div>
+          </div>
+          <div class="charts-grid two-col compare-charts-grid">
+            <article class="chart-card">
+              <div class="chart-head">
+                <div><h3>Average Price vs Resale Price</h3><p>Grouped comparison by selected brand</p></div>
+                <button class="icon-btn chart-download" type="button" data-chart="chart-compare-price-resale" title="Download chart"><i data-lucide="download"></i></button>
+              </div>
+              <div class="chart-body"><canvas id="chart-compare-price-resale"></canvas><div class="chart-empty">Select brands to compare.</div></div>
+              <p class="chart-note" id="note-compare-price-resale"></p>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-head">
+                <div><h3>Average Mileage</h3><p>Recorded mileage by brand (units verified by fuel context)</p></div>
+                <button class="icon-btn chart-download" type="button" data-chart="chart-compare-mileage" title="Download chart"><i data-lucide="download"></i></button>
+              </div>
+              <div class="chart-body"><canvas id="chart-compare-mileage"></canvas><div class="chart-empty">Select brands to compare.</div></div>
+              <p class="chart-note" id="note-compare-mileage"></p>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-head">
+                <div><h3>Depreciation &amp; Retention</h3><p>Average depreciation % and resale value retention</p></div>
+                <button class="icon-btn chart-download" type="button" data-chart="chart-compare-dep-ret" title="Download chart"><i data-lucide="download"></i></button>
+              </div>
+              <div class="chart-body"><canvas id="chart-compare-dep-ret"></canvas><div class="chart-empty">Select brands to compare.</div></div>
+              <p class="chart-note" id="note-compare-dep-ret"></p>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-head">
+                <div><h3>Normalized Brand Profile</h3><p>Radar view of comparable metrics (normalized within selection)</p></div>
+                <button class="icon-btn chart-download" type="button" data-chart="chart-compare-radar" title="Download chart"><i data-lucide="download"></i></button>
+              </div>
+              <div class="chart-body"><canvas id="chart-compare-radar"></canvas><div class="chart-empty">Select brands to compare.</div></div>
+              <p class="chart-note" id="note-compare-radar"></p>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-head">
+                <div><h3>Price Distribution (Box Plot)</h3><p>Quartiles, median and whiskers by brand</p></div>
+                <button class="icon-btn" type="button" data-svg-download="chart-compare-box" title="Download chart (SVG)"><i data-lucide="download"></i></button>
+              </div>
+              <div class="chart-body boxplot-body" id="chart-compare-box"><div class="chart-empty">Select brands to compare.</div></div>
+              <p class="chart-note" id="note-compare-box"></p>
+            </article>
+
+            <article class="chart-card">
+              <div class="chart-head">
+                <div><h3>State-wise Record Comparison</h3><p>Record coverage by state for selected brands</p></div>
+                <button class="icon-btn chart-download" type="button" data-chart="chart-compare-state" title="Download chart"><i data-lucide="download"></i></button>
+              </div>
+              <div class="chart-body tall"><canvas id="chart-compare-state"></canvas><div class="chart-empty">Select brands to compare.</div></div>
+              <p class="chart-note" id="note-compare-state"></p>
+            </article>
+          </div>
+
+          <div class="section-head">
+            <div>
+              <h2>Fuel type distribution</h2>
+              <p>Per-brand fuel mix for the selected comparison scope.</p>
+            </div>
+          </div>
+          <div class="compare-fuel-grid" id="compare-fuel-grid"></div>
+
+          <div class="section-head">
+            <div>
+              <h2>Smart comparison insights</h2>
+              <p>Metric-specific findings with numerical and percentage differences. No single brand is declared universally superior.</p>
+            </div>
+          </div>
+          <div class="insights-grid" id="compare-insights-grid"></div>
+
+          <div class="callout callout-warning">
+            <i data-lucide="alert-triangle"></i>
+            <div><strong>Data limitations:</strong> record counts indicate dataset coverage, not actual sales. Mileage values may use different measurement contexts across fuel types (Electric/Hybrid units require verification); mileage winners are only declared when units are comparable. Results are descriptive and based on the available filtered records.</div>
+          </div>
+        </div>
       </section>
 
       <!-- ================= GEO ================= -->
